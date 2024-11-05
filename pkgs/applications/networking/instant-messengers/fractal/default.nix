@@ -9,6 +9,7 @@
 , rustc
 , pkg-config
 , glib
+, glycin-loaders
 , gtk4
 , gtksourceview5
 , libadwaita
@@ -80,6 +81,22 @@ stdenv.mkDerivation rec {
   passthru = {
     updateScript = nix-update-script { };
   };
+
+  postPatch = ''
+    substituteInPlace Cargo.toml --replace-fail "debug = true" "#debug = true"
+
+    pushd $cargoDepsCopy/glycin-2.0.1
+    patch -p3 < ${glycin-loaders.passthru.glycinPathsPatch}
+    popd
+  '';
+
+  preFixup = ''
+    # Needed for the glycin crate to find loaders.
+    # https://gitlab.gnome.org/sophie-h/glycin/-/blob/0.1.beta.2/glycin/src/config.rs#L44
+    gappsWrapperArgs+=(
+      --prefix XDG_DATA_DIRS : "${glycin-loaders}/share"
+    )
+  '';
 
   meta = with lib; {
     description = "Matrix group messaging app";
